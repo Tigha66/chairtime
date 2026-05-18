@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChairTime — AI receptionist for salons and med spas</title>
+  <meta name="description" content="AI receptionist for salons, med spas, and beauty studios. Books appointments by SMS, recovers missed calls, and reduces no-shows." />
+  <meta property="og:title" content="ChairTime — AI receptionist for salons and med spas" />
+  <meta property="og:description" content="Books appointments by SMS, recovers missed calls, reduces no-shows." />
+  <meta property="og:type" content="website" />
+  <style>
+    /* ---------- Reset + base ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      background: #0a0a0c;
+      color: #f5f5f7;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    img, svg { display: block; max-width: 100%; }
+
+    :root {
+      --bg: #0a0a0c;
+      --fg: #f5f5f7;
+      --muted: #a1a1aa;
+      --accent: #ea580c;
+      --accent-hover: #f97316;
+      --accent-soft: rgba(234, 88, 12, 0.18);
+      --accent-soft-2: rgba(234, 88, 12, 0.05);
+      --card: #18181b;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+    }
+
+    /* ---------- Layout ---------- */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 80px 0; }
+    @media (max-width: 640px) { section { padding: 56px 0; } }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 12px 20px; border-radius: 10px; font-weight: 600;
+      transition: background .15s, border-color .15s, transform .05s;
+      border: 1px solid transparent;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent); color: white;
+      box-shadow: 0 8px 24px -8px rgba(234, 88, 12, 0.6);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--card); color: var(--fg); border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { background: #1f1f23; }
+    .btn-sm { padding: 8px 14px; font-size: 14px; }
+
+    /* ---------- Nav ---------- */
+    .nav { border-bottom: 1px solid #18181b; }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 8px; background: var(--accent);
+      display: grid; place-items: center; color: white; font-size: 18px;
+    }
+    .nav-links { display: none; gap: 32px; color: var(--muted); font-size: 14px; }
+    .nav-links a:hover { color: var(--fg); }
+    @media (min-width: 768px) { .nav-links { display: flex; } }
+
+    /* ---------- Hero ---------- */
+    .hero { position: relative; overflow: hidden; padding-top: 96px; padding-bottom: 96px; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: radial-gradient(ellipse at top, rgba(234, 88, 12, 0.18), transparent 55%);
+    }
+    .eyebrow {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent-hover);
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 64px); line-height: 1.05; font-weight: 800;
+      margin: 16px 0 0; letter-spacing: -0.02em; max-width: 14ch;
+    }
+    .hero h1 { max-width: 18ch; }
+    .accent-text { color: var(--accent-hover); }
+    .lede { font-size: clamp(17px, 2vw, 20px); color: #d4d4d8; max-width: 60ch; margin-top: 24px; }
+    .bullets { display: flex; flex-wrap: wrap; gap: 12px 32px; color: var(--muted); font-size: 14px; margin-top: 36px; }
+    .bullet { display: flex; align-items: center; gap: 8px; }
+    .check {
+      width: 20px; height: 20px; border-radius: 999px; background: var(--accent-soft);
+      color: var(--accent-hover); display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    }
+
+    /* ---------- Form ---------- */
+    .form { margin-top: 36px; max-width: 640px; }
+    .form-row { display: flex; flex-direction: column; gap: 12px; }
+    @media (min-width: 640px) { .form-row { flex-direction: row; } }
+    .input, .select {
+      flex: 1; padding: 12px 16px; border-radius: 10px;
+      background: #18181b; color: var(--fg);
+      border: 1px solid var(--border-strong); font: inherit;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .input::placeholder { color: #71717a; }
+    .input:focus, .select:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.25);
+    }
+    .form-extra { display: grid; gap: 12px; margin-top: 12px; }
+    @media (min-width: 640px) { .form-extra { grid-template-columns: 1fr 1fr; } }
+    .form-note { color: #71717a; font-size: 12px; margin-top: 12px; }
+    .form-error { color: #fca5a5; font-size: 14px; margin-top: 10px; }
+    .honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+    .success {
+      border: 1px solid rgba(234, 88, 12, 0.4);
+      background: var(--accent-soft-2); border-radius: 16px; padding: 24px; margin-top: 36px;
+    }
+    .success-title { color: var(--accent-hover); font-weight: 700; font-size: 18px; }
+    .success-body { color: #d4d4d8; margin-top: 8px; }
+    .hidden { display: none !important; }
+
+    /* ---------- Sections ---------- */
+    .band { background: rgba(9, 9, 11, 0.4); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    h2 {
+      font-size: clamp(28px, 4vw, 40px); margin: 12px 0 0; line-height: 1.15;
+      letter-spacing: -0.02em; font-weight: 700;
+    }
+    .section-lede { color: #d4d4d8; font-size: 18px; margin-top: 16px; max-width: 60ch; }
+
+    /* ---------- Cards / grids ---------- */
+    .grid { display: grid; gap: 16px; margin-top: 40px; }
+    .grid-3 { grid-template-columns: 1fr; }
+    @media (min-width: 768px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+    .grid-features { grid-template-columns: 1fr; }
+    @media (min-width: 768px) { .grid-features { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .grid-features { grid-template-columns: repeat(3, 1fr); } }
+    .card {
+      background: rgba(24, 24, 27, 0.5); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .stat { font-size: 40px; font-weight: 800; color: var(--accent-hover); }
+    .stat-label { color: #d4d4d8; margin-top: 8px; }
+    .step-num {
+      width: 40px; height: 40px; border-radius: 10px; background: var(--accent);
+      color: white; font-weight: 700; display: grid; place-items: center; margin-bottom: 16px;
+    }
+    .feature-title { font-size: 18px; font-weight: 600; }
+    .feature-body { color: var(--muted); margin-top: 8px; }
+
+    /* ---------- Social proof ---------- */
+    .strip { padding: 28px 0; text-align: center; color: #71717a; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
+
+    /* ---------- Pricing ---------- */
+    .price-card { display: flex; flex-direction: column; }
+    .price-card.popular {
+      border-color: rgba(234, 88, 12, 0.55);
+      background: var(--accent-soft-2);
+      box-shadow: 0 8px 32px -16px rgba(234, 88, 12, 0.4);
+    }
+    .price-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(234, 88, 12, 0.2); color: #fdba74;
+    }
+    .price-amount { font-size: 40px; font-weight: 800; }
+    .price-period { color: var(--muted); margin-left: 4px; }
+    .price-features { list-style: none; padding: 0; margin: 24px 0 0; flex: 1; }
+    .price-features li {
+      display: flex; align-items: flex-start; gap: 8px; color: #d4d4d8;
+      font-size: 14px; margin-bottom: 8px;
+    }
+    .price-tick { color: var(--accent-hover); flex-shrink: 0; }
+    .price-cta { margin-top: 24px; }
+
+    /* ---------- FAQ ---------- */
+    .faq-list { margin-top: 36px; display: grid; gap: 12px; max-width: 720px; }
+    details.card { transition: border-color .15s; }
+    details[open].card { border-color: var(--border-strong); }
+    summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 17px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--accent-hover); font-size: 22px; transition: transform .15s; }
+    details[open] summary::after { transform: rotate(45deg); }
+    details p { color: #d4d4d8; margin: 12px 0 0; }
+
+    /* ---------- Final CTA ---------- */
+    .final {
+      border-top: 1px solid var(--border);
+      background: linear-gradient(to bottom, #09090b, #000);
+      text-align: center;
+    }
+    .final h2 { font-size: clamp(32px, 5vw, 48px); }
+    .final-form { text-align: left; max-width: 640px; margin: 32px auto 0; }
+
+    /* ---------- Footer ---------- */
+    footer {
+      border-top: 1px solid var(--border); padding: 36px 0; color: #71717a; font-size: 14px;
+    }
+    .footer-inner { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+    @media (min-width: 768px) {
+      .footer-inner { flex-direction: row; justify-content: space-between; text-align: left; }
+    }
+    footer a:hover { color: #d4d4d8; }
+  </style>
+</head>
+<body>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-logo">✂</span>
+        <span>ChairTime</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#waitlist" class="btn btn-primary btn-sm">Get early access</a>
+    </div>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section id="waitlist" class="hero">
+    <div class="wrap">
+      <p class="eyebrow">For salons, barbershops, and med spas</p>
+      <h1>Stop missing calls. Start booking <span class="accent-text">while you cut hair.</span></h1>
+      <p class="lede">
+        ChairTime is an AI receptionist that answers texts, fills your calendar,
+        and recovers missed calls — automatically. Built for shops that lose money
+        every time the phone rings during an appointment.
+      </p>
+
+      <form id="waitlist-form" class="form" data-source="hero" novalidate>
+        <input type="text" name="company" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="form-row">
+          <input class="input" type="email" name="email" required placeholder="you@yourshop.com" aria-label="Email address" />
+          <button type="submit" class="btn btn-primary">Get early access</button>
+        </div>
+        <div class="form-extra">
+          <input class="input" type="text" name="businessName" placeholder="Business name (optional)" aria-label="Business name" />
+          <select class="select" name="businessType" aria-label="Business type">
+            <option value="">Business type (optional)</option>
+            <option>Salon</option>
+            <option>Barbershop</option>
+            <option>Med Spa</option>
+            <option>Beauty Studio</option>
+            <option>Nail Salon</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <p class="form-error hidden" data-error></p>
+        <p class="form-note">No spam. We'll only email you about early access and pilot openings.</p>
+      </form>
+      <div class="success hidden" data-success>
+        <p class="success-title">You're on the list.</p>
+        <p class="success-body">We'll reach out within a few days to learn about your shop and give you early access. Watch for an email from us.</p>
+      </div>
+
+      <div class="bullets">
+        <span class="bullet"><span class="check">✓</span> Books over SMS — no app for clients</span>
+        <span class="bullet"><span class="check">✓</span> Auto-replies to missed calls in seconds</span>
+        <span class="bullet"><span class="check">✓</span> Cuts no-shows with smart reminders</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOCIAL PROOF ============ -->
+  <div class="band">
+    <div class="wrap strip">Built for Salons · Barbershops · Med Spas · Beauty Studios</div>
+  </div>
+
+  <!-- ============ PAIN ============ -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">The problem</p>
+      <h2>Every missed call is a missed booking.</h2>
+      <p class="section-lede">
+        You can't pick up the phone with scissors in your hand. By the time you call
+        back, the client has already booked somewhere else.
+      </p>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="stat">62%</div>
+          <p class="stat-label">of calls to salons go unanswered during peak hours</p>
+        </div>
+        <div class="card">
+          <div class="stat">$200+</div>
+          <p class="stat-label">lost per no-show on a high-ticket service</p>
+        </div>
+        <div class="card">
+          <div class="stat">15 hrs/wk</div>
+          <p class="stat-label">owners spend juggling texts, calls, and DMs</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how" class="band">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>Three steps. Then it just runs.</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3 class="feature-title">Plug in your number</h3>
+          <p class="feature-body">Forward missed calls to your dedicated AI line. Setup takes 5 minutes — no new hardware.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3 class="feature-title">AI answers in seconds</h3>
+          <p class="feature-body">When you can't pick up, the AI texts the caller back, knows your services, and offers real open slots.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3 class="feature-title">Bookings land on your calendar</h3>
+          <p class="feature-body">Confirmed appointments sync automatically. Reminders go out on autopilot. No-shows drop.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow">What you get</p>
+      <h2>Everything you'd hire a receptionist for. Without hiring one.</h2>
+      <div class="grid grid-features">
+        <div class="card">
+          <h3 class="feature-title">AI SMS receptionist</h3>
+          <p class="feature-body">Answers booking questions 24/7 in natural language. Knows your services, prices, and staff.</p>
+        </div>
+        <div class="card">
+          <h3 class="feature-title">Missed-call recovery</h3>
+          <p class="feature-body">The instant a call goes unanswered, we text the caller and start booking them.</p>
+        </div>
+        <div class="card">
+          <h3 class="feature-title">Smart reminders</h3>
+          <p class="feature-body">Multi-step SMS reminders timed to actually reduce no-shows, not annoy clients.</p>
+        </div>
+        <div class="card">
+          <h3 class="feature-title">Online booking page</h3>
+          <p class="feature-body">A clean public link clients can use anytime. Embeds in Instagram and Google Business.</p>
+        </div>
+        <div class="card">
+          <h3 class="feature-title">Review requests</h3>
+          <p class="feature-body">Auto-asks happy clients for a Google review minutes after their service.</p>
+        </div>
+        <div class="card">
+          <h3 class="feature-title">Calendar that owners actually use</h3>
+          <p class="feature-body">Drag-and-drop, mobile-first, built for the way shops really run their day.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRICING ============ -->
+  <section id="pricing" class="band">
+    <div class="wrap">
+      <p class="eyebrow">Pricing</p>
+      <h2>Pays for itself with one saved no-show.</h2>
+      <p class="section-lede">Early access pricing locked in for waitlist members. Cancel anytime.</p>
+      <div class="grid grid-3">
+        <div class="card price-card">
+          <div class="price-row"><h3 class="feature-title">Starter</h3></div>
+          <div><span class="price-amount">$49</span><span class="price-period">/mo</span></div>
+          <p class="feature-body" style="margin-top:8px">Single location, up to 3 staff.</p>
+          <ul class="price-features">
+            <li><span class="price-tick">✓</span><span>AI SMS receptionist</span></li>
+            <li><span class="price-tick">✓</span><span>Online booking page</span></li>
+            <li><span class="price-tick">✓</span><span>Automated reminders</span></li>
+            <li><span class="price-tick">✓</span><span>Missed-call auto reply</span></li>
+            <li><span class="price-tick">✓</span><span>Up to 500 SMS / mo</span></li>
+          </ul>
+          <a href="#waitlist" class="btn btn-secondary price-cta">Join waitlist</a>
+        </div>
+
+        <div class="card price-card popular">
+          <div class="price-row">
+            <h3 class="feature-title">Pro</h3>
+            <span class="badge">Most popular</span>
+          </div>
+          <div><span class="price-amount">$99</span><span class="price-period">/mo</span></div>
+          <p class="feature-body" style="margin-top:8px">Most popular for growing shops.</p>
+          <ul class="price-features">
+            <li><span class="price-tick">✓</span><span>Everything in Starter</span></li>
+            <li><span class="price-tick">✓</span><span>Unlimited staff</span></li>
+            <li><span class="price-tick">✓</span><span>Review request automation</span></li>
+            <li><span class="price-tick">✓</span><span>No-show recovery campaigns</span></li>
+            <li><span class="price-tick">✓</span><span>Up to 2,000 SMS / mo</span></li>
+            <li><span class="price-tick">✓</span><span>Stripe payments + deposits</span></li>
+          </ul>
+          <a href="#waitlist" class="btn btn-primary price-cta">Join waitlist</a>
+        </div>
+
+        <div class="card price-card">
+          <div class="price-row"><h3 class="feature-title">Multi-location</h3></div>
+          <div><span class="price-amount">$199</span><span class="price-period">/mo</span></div>
+          <p class="feature-body" style="margin-top:8px">For chains and franchises.</p>
+          <ul class="price-features">
+            <li><span class="price-tick">✓</span><span>Everything in Pro</span></li>
+            <li><span class="price-tick">✓</span><span>Multi-location dashboard</span></li>
+            <li><span class="price-tick">✓</span><span>Per-location analytics</span></li>
+            <li><span class="price-tick">✓</span><span>Priority support</span></li>
+            <li><span class="price-tick">✓</span><span>Custom integrations</span></li>
+          </ul>
+          <a href="#waitlist" class="btn btn-secondary price-cta">Talk to us</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section id="faq">
+    <div class="wrap">
+      <p class="eyebrow">Questions</p>
+      <h2>Things owners ask us.</h2>
+      <div class="faq-list">
+        <details class="card">
+          <summary>Do my clients need to download an app?</summary>
+          <p>No. Clients book over SMS or your public booking page. The only people who use the app are you and your staff.</p>
+        </details>
+        <details class="card">
+          <summary>How does it know my schedule?</summary>
+          <p>You set your hours, services, and staff once during onboarding. The AI reads from your live calendar so it never double-books.</p>
+        </details>
+        <details class="card">
+          <summary>What if the AI says something wrong?</summary>
+          <p>You see every conversation in your inbox. You can take over any thread with one tap, and we improve the AI from your corrections.</p>
+        </details>
+        <details class="card">
+          <summary>Can I keep my current phone number?</summary>
+          <p>Yes. You forward missed calls to a dedicated line we provide. Your main number stays exactly the same.</p>
+        </details>
+        <details class="card">
+          <summary>When does it launch?</summary>
+          <p>Pilots are rolling out now to a small group of salons and med spas. Join the waitlist to get early access pricing.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section class="final">
+    <div class="wrap">
+      <h2>Get on the waitlist.</h2>
+      <p class="section-lede" style="margin-left:auto;margin-right:auto">Pilot shops get a free month, locked-in pricing, and direct access to the founders.</p>
+      <form id="waitlist-form-2" class="form final-form" data-source="footer" novalidate>
+        <input type="text" name="company" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="form-row">
+          <input class="input" type="email" name="email" required placeholder="you@yourshop.com" aria-label="Email address" />
+          <button type="submit" class="btn btn-primary">Get early access</button>
+        </div>
+        <p class="form-error hidden" data-error></p>
+        <p class="form-note">No spam. Unsubscribe anytime.</p>
+      </form>
+      <div class="success hidden" data-success style="max-width:640px;margin:32px auto 0">
+        <p class="success-title">You're on the list.</p>
+        <p class="success-body">We'll be in touch shortly.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer>
+    <div class="wrap footer-inner">
+      <p>© <span id="year"></span> ChairTime. Built for shops that don't stop moving.</p>
+      <a href="mailto:hello@chairtime.ai">hello@chairtime.ai</a>
+    </div>
+  </footer>
+
+  <script>
+    // ===========================================================
+    // Waitlist form handling
+    //
+    // To collect signups, set FORM_ENDPOINT to a real URL.
+    // Easiest options (free, ~30 sec setup, no backend code):
+    //
+    //   1. Formspree     →  https://formspree.io   (paste your form ID)
+    //   2. Web3Forms     →  https://web3forms.com  (paste your access key)
+    //   3. Getform       →  https://getform.io
+    //
+    // Until you set this, signups are saved to localStorage so the
+    // form still works for testing — but they're stuck in the browser.
+    // ===========================================================
+    const FORM_ENDPOINT = ''; // <-- paste your endpoint here
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    function isValidEmail(email) {
+      if (typeof email !== 'string' || email.length > 254) return false;
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    }
+
+    function saveLocally(entry) {
+      try {
+        const existing = JSON.parse(localStorage.getItem('waitlist') || '[]');
+        const filtered = existing.filter(e => (e.email || '').toLowerCase() !== entry.email.toLowerCase());
+        filtered.push(entry);
+        localStorage.setItem('waitlist', JSON.stringify(filtered));
+      } catch (e) { /* localStorage may be disabled, that's fine */ }
+    }
+
+    async function submitSignup(form) {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const errEl = form.querySelector('[data-error]');
+      const successEl = form.parentElement.querySelector('[data-success]');
+      errEl.classList.add('hidden');
+
+      // Honeypot — silently succeed if a bot filled it
+      if (data.company) {
+        form.classList.add('hidden');
+        successEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!isValidEmail(data.email)) {
+        errEl.textContent = 'Please enter a valid email.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const entry = {
+        email: data.email.toLowerCase().trim(),
+        businessName: (data.businessName || '').trim(),
+        businessType: (data.businessType || '').trim(),
+        source: form.dataset.source || 'landing',
+        created_at: new Date().toISOString(),
+      };
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = 'Adding…';
+
+      try {
+        if (FORM_ENDPOINT) {
+          const res = await fetch(FORM_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry),
+          });
+          if (!res.ok) throw new Error('Network response was not ok');
+        } else {
+          saveLocally(entry);
+          // Tiny delay so the user feels the click do something.
+          await new Promise(r => setTimeout(r, 350));
+        }
+        form.classList.add('hidden');
+        successEl.classList.remove('hidden');
+      } catch (err) {
+        // Always save locally as a backup so we don't lose a signup
+        saveLocally(entry);
+        errEl.textContent = "Couldn't reach the server. Your email was saved locally — please email hello@chairtime.ai if this keeps happening.";
+        errEl.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    }
+
+    document.querySelectorAll('#waitlist-form, #waitlist-form-2').forEach(form => {
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        submitSignup(form);
+      });
+    });
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const id = a.getAttribute('href').slice(1);
+        const target = document.getElementById(id);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
